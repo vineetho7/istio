@@ -159,7 +159,10 @@ func reconcileStatus[I controllers.Object, IS any](
 	getStatus func(I) IS,
 	tagWatcher revisions.TagWatcher,
 ) {
-	if krt.Equal(getStatus(desired.Obj), desired.Status) {
+	// A delete means the object left the status collection, for example because it is no longer
+	// managed by this controller. The status written for a delete is empty, not desired.Status, so
+	// the live status matching the previous desired status does not mean there is nothing to write.
+	if event != controllers.EventDelete && krt.Equal(getStatus(desired.Obj), desired.Status) {
 		// We want the same status we already have! No need for a write so skip this.
 		// Note: the Equals() function on ObjectWithStatus does not compare these. It only compares "old live + desired" == "new live + desired".
 		// So if either the live OR the desired status changes, this callback will trigger.
